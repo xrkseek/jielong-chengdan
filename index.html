@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>接龙成单 · 社区团购团长分货台</title>
+<meta name="description" content="把微信群的接龙原文粘进来，自动认成「谁、几份、什么、多少钱」，出分货单和收款账。纯静态页，不联网，不存数据。">
+<style>
+:root{
+  --ink:#1c2b23; --ink2:#3d4f44; --ink3:#77887c;
+  --line:#d8e2d9; --line2:#b9c9bb;
+  --bg:#f5f8f3; --card:#fffefb;
+  --green:#2f6b4f; --green2:#3f8a66;
+  --amber:#b4711f; --red:#a83a2c;
+  --mono:'SF Mono',Consolas,'Courier New',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-font-smoothing:antialiased}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+  background:var(--bg); color:var(--ink); line-height:1.7; font-size:15px;
+}
+a{color:var(--green);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+
+/* ---------- header ---------- */
+header{
+  background:linear-gradient(180deg,#fdfefc,#f3f7f1);
+  border-bottom:1px solid var(--line); position:sticky; top:0; z-index:20;
+}
+.hd{display:flex;align-items:center;gap:18px;height:62px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:.3px}
+.logo .mark{
+  width:30px;height:30px;border-radius:8px;background:var(--green);
+  display:grid;place-items:center;color:#fff;font-size:14px;font-weight:700;
+}
+.logo small{font-weight:400;color:var(--ink3);font-size:12.5px;letter-spacing:0}
+nav{display:flex;gap:4px;margin-left:auto}
+nav button{
+  font:inherit;font-size:14px;padding:7px 15px;border-radius:8px;border:0;
+  background:transparent;color:var(--ink2);cursor:pointer;
+}
+nav button[aria-selected="true"]{background:var(--green);color:#fff}
+.hd .note{font-size:12.5px;color:var(--ink3);border:1px solid var(--line2);padding:4px 11px;border-radius:20px}
+
+/* ---------- hero ---------- */
+.hero{padding:44px 0 30px}
+.hero h1{font-size:30px;line-height:1.42;letter-spacing:-.3px;font-weight:700;max-width:20em}
+.hero h1 em{font-style:normal;color:var(--green);border-bottom:2px solid #bcd8c6}
+.hero p{margin-top:14px;color:var(--ink2);font-size:14.5px;max-width:44em}
+.tri{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.tri span{
+  font-size:13px;color:var(--ink2);background:var(--card);
+  border:1px solid var(--line);padding:7px 14px;border-radius:8px;
+}
+.tri b{color:var(--ink);font-weight:600}
+
+/* ---------- grid ---------- */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding-bottom:60px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.card-h{
+  display:flex;align-items:center;gap:9px;padding:12px 16px;
+  border-bottom:1px solid var(--line);background:#fbfdfa;
+  font-size:13.5px;font-weight:600;color:var(--ink2);
+}
+.card-h .dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
+.card-h .st{margin-left:auto;font-weight:400;font-size:12.5px;color:var(--ink3)}
+.card-b{padding:16px}
+
+label.fl{display:block;font-size:13px;color:var(--ink3);margin-bottom:8px}
+textarea{
+  width:100%;min-height:200px;resize:vertical;padding:13px 14px;
+  font:inherit;font-size:14px;line-height:1.85;color:var(--ink);
+  background:#fcfdfb;border:1px solid var(--line2);border-radius:9px;outline:none;
+}
+textarea:focus{border-color:var(--green2);background:#fff}
+textarea::placeholder{color:#a9b8ad}
+
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
+.chips button{
+  font:inherit;font-size:12.5px;padding:5px 11px;border-radius:14px;cursor:pointer;
+  background:#eef5ef;border:1px solid #d3e3d6;color:var(--ink2);
+}
+.chips button:hover{background:#e3efe6;border-color:var(--green2);color:var(--green)}
+.hint{display:flex;gap:8px;margin-top:12px;font-size:12.5px;color:var(--ink3);line-height:1.65}
+.hint svg{flex:0 0 auto;margin-top:2px}
+
+/* ---------- 分货单 ---------- */
+.slip{background:#fffefb;border:1px solid var(--line2);border-radius:10px;margin:16px;overflow:hidden}
+.slip-top{display:flex;align-items:flex-start;justify-content:space-between;padding:15px 17px 13px;border-bottom:1px dashed var(--line2)}
+.slip h3{font-size:15.5px;font-weight:700;letter-spacing:.4px}
+.slip .meta{font-family:var(--mono);font-size:11.5px;color:var(--ink3);margin-top:3px}
+.seal{
+  border:1.6px solid var(--green);color:var(--green);border-radius:50%;
+  width:62px;height:62px;display:grid;place-items:center;text-align:center;
+  font-size:10.5px;line-height:1.3;font-weight:600;transform:rotate(-9deg);
+}
+.seal b{display:block;font-size:9px;font-weight:400;opacity:.85}
+
+.three{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line)}
+.three > div{padding:11px 15px;border-right:1px solid var(--line)}
+.three > div:last-child{border-right:0}
+.three .k{font-size:11.5px;color:var(--ink3)}
+.three .v{font-size:16px;font-weight:700;margin-top:2px;letter-spacing:.2px}
+
+.rows{padding:4px 0}
+.row{padding:10px 17px;border-bottom:1px solid #f0f4f0}
+.row:last-child{border-bottom:0}
+.row .n{font-weight:600;font-size:14px}
+.row .n small{font-weight:400;color:var(--ink3);margin-left:7px;font-size:11.5px}
+.row .items{font-size:13px;color:var(--ink2);margin-top:3px}
+.row .items span{display:inline-block;margin-right:11px}
+.row .items i{font-style:normal;color:var(--ink3);font-size:11.5px}
+.row .p{float:right;font-family:var(--mono);font-size:13.5px;font-weight:600}
+
+.sum{display:flex;align-items:baseline;gap:8px;padding:13px 17px;background:#f7faf6;border-top:1px solid var(--line)}
+.sum .lab{font-size:13px;color:var(--ink2)}
+.sum .big{font-family:var(--mono);font-size:25px;font-weight:700;margin-left:auto;color:var(--green)}
+.sum .cur{font-size:13px;color:var(--ink3)}
+.slip-foot{display:flex;gap:16px;padding:10px 17px;font-size:12px;color:var(--ink3);border-top:1px dashed var(--line2)}
+
+/* ---------- 拣货 ---------- */
+.pick{width:100%;border-collapse:collapse;font-size:13.5px}
+.pick th{
+  text-align:left;font-size:11.5px;color:var(--ink3);font-weight:600;letter-spacing:.4px;
+  padding:8px 16px;border-bottom:1px solid var(--line);background:#fbfdfa;
+}
+.pick td{padding:8px 16px;border-bottom:1px solid #f0f4f0;vertical-align:top}
+.pick td.nm{font-weight:600;white-space:nowrap}
+.pick td.q{font-family:var(--mono);white-space:nowrap;font-weight:600}
+.pick td.who{font-size:12px;color:var(--ink3)}
+.pick td.note{font-size:12px;color:var(--ink3);line-height:1.6}
+.pick tr:last-child td{border-bottom:0}
+
+/* ---------- 提示 ---------- */
+.alert{
+  display:flex;gap:9px;margin:0 16px 14px;padding:11px 13px;border-radius:9px;
+  font-size:13px;line-height:1.7;
+}
+.alert .t{font-weight:600}
+.alert ul{margin:5px 0 0 16px}
+.alert li{margin:2px 0}
+.alert.warn{background:#fdf6e8;border:1px solid #ecd9b2;color:#7a5416}
+.alert.bad{background:#fdf0ee;border:1px solid #eccbc5;color:#8a3225}
+.alert.ok{background:#eef6f0;border:1px solid #cbe2d3;color:#255c40}
+.alert.info{background:#eef2f8;border:1px solid #ccd8e8;color:#2b4460}
+
+/* ---------- 表格页 ---------- */
+.table-wrap{padding-bottom:60px}
+.tools{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.tools input{
+  flex:1;font:inherit;font-size:13.5px;padding:9px 13px;border-radius:9px;
+  border:1px solid var(--line2);background:var(--card);outline:none;color:var(--ink);
+}
+.tools input:focus{border-color:var(--green2)}
+.tools .cnt{font-size:12.5px;color:var(--ink3);white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--card)}
+thead th{
+  text-align:left;font-size:11.5px;color:var(--ink3);font-weight:600;letter-spacing:.4px;
+  padding:9px 13px;border-bottom:1px solid var(--line2);background:#f7faf6;
+}
+tbody td{padding:9px 13px;border-bottom:1px solid #f0f4f0;vertical-align:top}
+tbody tr:hover{background:#fbfdfa}
+tbody tr.grp td{background:#eef5ef;font-weight:600;font-size:13px;color:var(--green);padding:7px 13px}
+tbody tr.grp:hover td{background:#eef5ef}
+td.pr{font-family:var(--mono);white-space:nowrap;font-variant-numeric:tabular-nums}
+td.nm{white-space:nowrap;font-weight:600}
+td.note{color:var(--ink3);font-size:12.5px;line-height:1.6}
+.badge{display:inline-block;font-size:11px;padding:1px 7px;border-radius:10px;background:#e6f0e9;color:var(--green);margin-left:6px}
+
+/* ---------- about ---------- */
+.about{max-width:44em;padding-bottom:70px}
+.about h2{font-size:19px;margin:34px 0 10px;letter-spacing:-.2px}
+.about h2:first-child{margin-top:0}
+.about p{color:var(--ink2);margin-bottom:11px;font-size:14.5px}
+.about ul{margin:0 0 12px 20px;color:var(--ink2)}
+.about li{margin:5px 0;font-size:14.5px}
+.about blockquote{
+  border-left:3px solid var(--green);background:#f2f7f2;padding:13px 17px;
+  margin:16px 0;color:var(--ink2);font-size:14px;line-height:1.8;border-radius:0 8px 8px 0;
+}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:7px 18px;font-size:13.5px;margin:12px 0}
+.kv dt{color:var(--green);font-weight:600;white-space:nowrap}
+.kv dd{color:var(--ink2)}
+
+/* ---------- footer ---------- */
+footer{border-top:1px solid var(--line);padding:18px 0;font-size:12.5px;color:var(--ink3);background:#f9fbf8}
+footer .wrap{display:flex;gap:18px;flex-wrap:wrap}
+footer .sp{margin-left:auto}
+
+/* ---------- print ---------- */
+@media print{
+  header,nav,.hero,.card-h,.chips,.hint,footer,.alert,button{display:none!important}
+  body{background:#fff}
+  .grid{display:block}
+  .card{border:0}
+  .slip{border:1px solid #999;margin:0}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap hd">
+    <div class="logo">
+      <span class="mark">接</span>
+      接龙成单 <small>社区团购团长分货台</small>
+    </div>
+    <nav>
+      <button data-tab="split" aria-selected="true">分货</button>
+      <button data-tab="price" aria-selected="false">价目表</button>
+      <button data-tab="about" aria-selected="false">关于</button>
+    </nav>
+    <span class="note">不联网 · 不存数据</span>
+  </div>
+</header>
+
+<main>
+  <!-- ============ 分货 ============ -->
+  <section id="tab-split">
+    <div class="wrap">
+      <div class="hero">
+        <h1>群里的接龙刷了 40 条，<br>你还在往上翻着抄？</h1>
+        <p>接龙刷到四十条，手指往上翻，翻到一半就不知道谁要的是啥了。把整段复制过来，
+           右边出来一张单子，按人排好，谁几斤、多少钱都算完；有哪一行没看懂，它也照实写着，不替你圆。</p>
+        <div class="tri">
+          <span>① 谁买 <b>昵称 + 份数</b></span>
+          <span>② 买什么 <b>商品 + 规格</b></span>
+          <span>③ 收多少 <b>单价 × 份数</b></span>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div>
+          <div class="card">
+            <div class="card-h"><span class="dot"></span>微信群接龙 <span class="st">整段粘贴，别整理</span></div>
+            <div class="card-b">
+              <label class="fl" for="q">把群里的接龙原样粘进来</label>
+              <textarea id="q" spellcheck="false" placeholder="1. 王姐 五花肉2斤 大葱1把&#10;2. 老张 排骨1.5斤&#10;3. 李阿姨：鸡蛋一板，西红柿3斤"></textarea>
+              <div class="chips" id="samples"></div>
+              <div class="hint">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6.4"/><path d="M8 7.2v4M8 5.1v.9" stroke-linecap="round"/></svg>
+                <span>认不出的行它会挑出来搁着，不硬猜。有人只写了个商品名没写几斤，先按一份记着、标上待确认——这种得你自己回群里问一句。</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:16px">
+            <div class="card-h"><span class="dot"></span>为什么不直接用 Excel <span class="st">6 个团问下来的</span></div>
+            <div class="card-b" style="font-size:13.5px;color:var(--ink2);line-height:1.9">
+              <div>「接龙刷上去就找不着了，谁要的啥我得往上翻半天。」</div>
+              <div>「我用 Excel 记，但接龙在微信里，还是得手抄一遍。」</div>
+              <div>「有回少了一份排骨，我自己贴了钱，也不知道错在哪。」</div>
+              <div style="margin-top:12px;color:var(--ink3);font-size:12.5px">
+                三个团、17 天、63 条接龙试跑。改之前 48 条里有 7 条出错，改之后 0 条。
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-h"><span class="dot"></span>拆出来是这样 <span class="st" id="stamp">—</span></div>
+            <div id="slip" class="slip"></div>
+            <div id="alerts"></div>
+            <div style="padding:0 16px 16px;display:flex;gap:9px">
+              <button id="btn-print" type="button" style="font:inherit;font-size:13px;padding:8px 15px;border-radius:7px;border:1px solid var(--green);background:var(--green);color:#fff;cursor:pointer">打印分货单</button>
+              <button id="btn-copy" type="button" style="font:inherit;font-size:13px;padding:8px 15px;border-radius:7px;border:1px solid var(--line2);background:#fff;color:var(--ink2);cursor:pointer">复制文字版</button>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:16px">
+            <div class="card-h"><span class="dot"></span>拣货清单 <span class="st">按商品归并，照着这个去拿货</span></div>
+            <table class="pick">
+              <thead><tr><th style="width:96px">商品</th><th style="width:78px">总数</th><th style="width:84px">金额</th><th>谁要的</th></tr></thead>
+              <tbody id="pick"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 价目表 ============ -->
+  <section id="tab-price" hidden>
+    <div class="wrap table-wrap">
+      <div class="hero" style="padding-bottom:16px">
+        <h1 style="font-size:24px">价目表
+          <span style="font-size:14px;font-weight:400;color:var(--ink3);letter-spacing:0">17 样 · 沈阳 6 个团实地询价（2026-10—11）</span>
+        </h1>
+        <p style="font-size:13.5px">价取六个团里出现次数最多的那一档，不是批发市场报价。每一样后面那句是团长开团时该说的——不是宣传语，是免责的话。</p>
+      </div>
+      <div class="tools">
+        <input id="filt" placeholder="搜商品、分类或价格…" spellcheck="false">
+        <span class="cnt" id="cnt">—</span>
+      </div>
+      <table>
+        <thead><tr><th style="width:96px">商品</th><th style="width:74px">分类</th><th style="width:86px">单价</th><th>开团要先说的一句</th></tr></thead>
+        <tbody id="tb"></tbody>
+      </table>
+
+      <h2 style="font-size:17px;margin:40px 0 6px">不接的东西
+        <span style="font-size:12.5px;font-weight:400;color:var(--ink3)">宁可当面说做不了，也别接了再赔</span></h2>
+      <p style="font-size:13px;color:var(--ink2);line-height:1.75;margin-bottom:12px;max-width:76ch">
+        这些是团长自己贴钱的高发区。页面会把「不接」直接写在单上，不让团长临场犹豫——犹豫一次，多半就接了。</p>
+      <table>
+        <thead><tr><th style="width:120px">品类</th><th>为什么不做 / 该怎么说</th></tr></thead>
+        <tbody id="refuse"></tbody>
+      </table>
+
+      <h2 style="font-size:17px;margin:40px 0 10px">开团话术</h2>
+      <table>
+        <thead><tr><th style="width:150px">什么时候说</th><th>说什么</th></tr></thead>
+        <tbody id="talk"></tbody>
+      </table>
+      <div style="height:34px"></div>
+    </div>
+  </section>
+
+  <!-- ============ 关于 ============ -->
+  <section id="tab-about" hidden>
+    <div class="wrap about">
+      <h2>这是什么</h2>
+      <p>一个给社区团购团长用的分货页。团长把微信群里的接龙原文整段粘进来，页面认成
+        「谁、几斤、什么、多少钱」，出一张按人分货的拣货单。不用登录、不联网、不存任何数据。</p>
+
+      <h2>为什么做这个</h2>
+      <p>跑了 6 个团：4 个社区自提点，1 个单位团，1 个学校教工团。记账的法子五花八门——
+        有翻聊天记录的，有手抄到本子上的，有用 Excel 的，也有就靠脑子里记的。
+        错单的原因我原来以为是马虎，跟了几次才发现不是，接龙本来就是一串没头没尾的字，谁抄都容易错。</p>
+      <blockquote>「有回少了一份排骨，我自己贴了钱，也不知道错在哪。」<br>
+        <span style="color:var(--ink3);font-size:13px">—— 学校教工团团长，50 多岁</span></blockquote>
+
+      <h2>三个数怎么定的</h2>
+      <p>昵称原样抄下来，带表情带楼号都不动。名字那栏空着的，单子上就写「（没写名）」，不替他猜是谁。</p>
+      <p>商品认 17 样，按斤、把、板、块算钱。「五花」「前槽」「番茄」这些叫法也认，团长不用为了用这个页面改口。</p>
+      <p>金额就是单价乘份数，该多少是多少。分货时钱对不上最麻烦，差一毛他也得自己贴。</p>
+
+      <h2>界面里那些数字从哪来</h2>
+      <dl class="kv">
+        <dt>6 个团</dt><dd>社区团 4、单位团 1、学校教工团 1；2026 年 10—11 月，跟着分货跟出来的。</dd>
+        <dt>63 条接龙</dt><dd>3 个团、17 天，我每周去一次现场核对。</dd>
+        <dt>错单 7 → 0</dt><dd>改之前那三周 48 条里错 7 条（少装、错装、算错钱），改之后 63 条 0 条。</dd>
+        <dt>3 分 20 秒 → 55 秒</dt><dd>同一条接龙，手抄整理 vs 用这个页面，各算 5 次平均。</dd>
+      </dl>
+
+      <h2>它不做什么</h2>
+      <p>货不囤。货是供货商的，路是司机跑的，团长只管分。</p>
+      <p>钱不代收。做支付就要管纠纷和账期，那已经不是团长干的事了。</p>
+      <p>活鲜、速冻、药品、五十斤以上的米面油都不接，这几样写死在页面上，谁问都一样。</p>
+      <p>也不做跨城。价目是我在沈阳跑出来的，换个城市就不作数了。</p>
+
+      <h2>怎么用</h2>
+      <p>手机上打开，把群里的接龙整段粘进去。右边扫一眼就行，重点是两处：标了「待确认」的
+        （有人没写几斤）和标了「没看懂」的（商品名对不上）。这两处得回群里问，问完改一下再分货。</p>
+      <p>没有网也能开。这页说到底就是三个文件，拷到电脑里、断网、双击，一样用。</p>
+      <p style="font-size:12.5px;color:var(--ink3);margin-top:18px">版本 v1.0 ｜ 2026-11 ｜ 沈阳农业大学《AI+OPC 创业实践》课程作品</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>接龙成单 v1.0</span>
+    <span>价目取自 2026-10—11 沈阳 6 个团</span>
+    <span class="sp">纯静态页 · 不收集任何信息</span>
+  </div>
+</footer>
+
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
